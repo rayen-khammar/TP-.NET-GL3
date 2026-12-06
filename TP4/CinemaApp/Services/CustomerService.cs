@@ -42,5 +42,13 @@ namespace CinemaApp.Services
             await _customers.AddAsync(customer);
             await _customers.SaveChangesAsync();
         }
+
+        public async Task<int> CreateForUserAsync(string name, string email)
+        {
+            var customer = new Customer { Name = name, Email = email, MembershipTypeId = 1 };
+            await _customers.AddAsync(customer);
+            await _customers.SaveChangesAsync();
+            return customer.Id;
+        }
     }
 }

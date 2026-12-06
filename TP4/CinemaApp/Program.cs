@@ -1,4 +1,4 @@
-﻿using CinemaApp.Data;
+using CinemaApp.Data;
 using CinemaApp.Models;
 using CinemaApp.Repositories;
 using Microsoft.AspNetCore.Identity;
@@ -48,6 +48,30 @@ builder.Services.AddScoped<IGenericRepository<MembershipType>, GenericRepository
 builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+    foreach (var role in new[] { "Admin", "Customer" })
+    {
+        if (!await roleManager.RoleExistsAsync(role))
+            await roleManager.CreateAsync(new IdentityRole(role));
+    }
+
+    var adminEmail = builder.Configuration["AdminEmail"];
+    var adminPassword = builder.Configuration["AdminPassword"];
+    if (!string.IsNullOrEmpty(adminEmail) && !string.IsNullOrEmpty(adminPassword))
+    {
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        if (await userManager.FindByEmailAsync(adminEmail) == null)
+        {
+            var admin = new ApplicationUser { UserName = adminEmail, Email = adminEmail, City = "Tunis", EmailConfirmed = true };
+            var result = await userManager.CreateAsync(admin, adminPassword);
+            if (result.Succeeded)
+                await userManager.AddToRoleAsync(admin, "Admin");
+        }
+    }
+}
 
 if (!app.Environment.IsDevelopment())
 {
