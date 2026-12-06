@@ -1,4 +1,6 @@
 ﻿using CinemaApp.Data;
+using CinemaApp.Models;
+using CinemaApp.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,6 +18,14 @@ builder.Services.AddScoped<CinemaApp.Services.RentalService>();
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection2")));
+
+builder.Services.AddScoped<IGenericRepository<Genre>, GenericRepository<Genre, CatalogDbContext>>();
+builder.Services.AddScoped<IGenericRepository<Movie>, GenericRepository<Movie, CatalogDbContext>>();
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+builder.Services.AddScoped<IGenericRepository<Customer>, GenericRepository<Customer, RentalDbContext>>();
+builder.Services.AddScoped<IGenericRepository<Rental>, GenericRepository<Rental, RentalDbContext>>();
+builder.Services.AddScoped<IGenericRepository<MembershipType>, GenericRepository<MembershipType, RentalDbContext>>();
+builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
 
 var app = builder.Build();
 
