@@ -86,6 +86,7 @@ namespace CinemaApp.Controllers
 
             if (ModelState.IsValid)
             {
+                movie.IsAvailable = true;
                 _db.Movies.Add(movie);
                 await _db.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
