@@ -28,3 +28,40 @@
     <a asp-action="Edit" asp-route-id="@Model.Id">Edit</a> |
     <a asp-action="Index">Back to List</a>
 </div>
+
+<hr />
+<h4>Reviews</h4>
+@if (ViewBag.ReviewsError == true)
+{
+    <p class="text-danger">Reviews unavailable (MongoDB not reachable)</p>
+}
+else
+{
+    @foreach (var r in (List<CinemaApp.Models.Review>)ViewBag.Reviews)
+    {
+        <div class="mb-2">
+            <b>@r.Rating / 5</b> - @r.Comment
+            @foreach (var t in r.Tags)
+            {
+                <span class="badge bg-secondary">@t</span>
+            }
+        </div>
+    }
+
+    <form asp-controller="Review" asp-action="Create" method="post" class="col-md-4 mt-3">
+        <input type="hidden" name="movieId" value="@Model.Id" />
+        <div class="form-group">
+            <label>Rating (1-5)</label>
+            <input type="number" name="rating" min="1" max="5" value="5" class="form-control" />
+        </div>
+        <div class="form-group">
+            <label>Comment</label>
+            <input type="text" name="comment" class="form-control" />
+        </div>
+        <div class="form-group">
+            <label>Tags (comma separated)</label>
+            <input type="text" name="tags" class="form-control" />
+        </div>
+        <input type="submit" value="Add review" class="btn btn-primary mt-2" />
+    </form>
+}

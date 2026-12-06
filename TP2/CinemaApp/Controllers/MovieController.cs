@@ -9,8 +9,13 @@ namespace CinemaApp.Controllers
     public class MovieController : Controller
     {
         private readonly ApplicationDbContext _db;
+        private readonly ReviewService _reviews;
 
-        public MovieController(ApplicationDbContext db) => _db = db;
+        public MovieController(ApplicationDbContext db, ReviewService reviews)
+        {
+            _db = db;
+            _reviews = reviews;
+        }
 
         public async Task<IActionResult> Index(string? sortOrder, int page = 1, int pageSize = 5)
         {
@@ -52,6 +57,16 @@ namespace CinemaApp.Controllers
             var movie = await _db.Movies.Include(m => m.Genre).AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == id);
             if (movie == null) return NotFound();
+
+            try
+            {
+                ViewBag.Reviews = await _reviews.GetByMovieAsync(movie.Id);
+            }
+            catch (Exception)
+            {
+                ViewBag.Reviews = new List<Review>();
+                ViewBag.ReviewsError = true;
+            }
 
             return View(movie);
         }
