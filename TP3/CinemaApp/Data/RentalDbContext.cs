@@ -7,17 +7,25 @@ namespace CinemaApp.Data
     {
         public RentalDbContext(DbContextOptions<RentalDbContext> options) : base(options) { }
 
+        public DbSet<MembershipType> MembershipTypes => Set<MembershipType>();
         public DbSet<Customer> Customers => Set<Customer>();
         public DbSet<Rental> Rentals => Set<Rental>();
 
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        protected override void OnModelCreating(ModelBuilder mb)
         {
-            modelBuilder.HasDefaultSchema("rental");
+            mb.HasDefaultSchema("rental");
 
-            modelBuilder.Entity<Customer>().HasData(
-                new Customer { Id = 1, Name = "Ali Ben Salah" },
-                new Customer { Id = 2, Name = "Sara Trabelsi" },
-                new Customer { Id = 3, Name = "Mohamed Gharbi" });
+            mb.Entity<Customer>()
+                .HasOne(c => c.MembershipType)
+                .WithMany()
+                .HasForeignKey(c => c.MembershipTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            mb.Entity<Rental>()
+                .HasOne(r => r.Customer)
+                .WithMany(c => c.Rentals)
+                .HasForeignKey(r => r.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

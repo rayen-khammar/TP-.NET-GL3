@@ -31,30 +31,43 @@ namespace CinemaApp.Migrations.Rental
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Email")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("MembershipTypeId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Customers", "rental");
+                    b.HasIndex("MembershipTypeId");
 
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Name = "Ali Ben Salah"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Name = "Sara Trabelsi"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Name = "Mohamed Gharbi"
-                        });
+                    b.ToTable("Customers", "rental");
+                });
+
+            modelBuilder.Entity("CinemaApp.Models.MembershipType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DiscountPercent")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MembershipTypes", "rental");
                 });
 
             modelBuilder.Entity("CinemaApp.Models.Rental", b =>
@@ -76,7 +89,36 @@ namespace CinemaApp.Migrations.Rental
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CustomerId");
+
                     b.ToTable("Rentals", "rental");
+                });
+
+            modelBuilder.Entity("CinemaApp.Models.Customer", b =>
+                {
+                    b.HasOne("CinemaApp.Models.MembershipType", "MembershipType")
+                        .WithMany()
+                        .HasForeignKey("MembershipTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("MembershipType");
+                });
+
+            modelBuilder.Entity("CinemaApp.Models.Rental", b =>
+                {
+                    b.HasOne("CinemaApp.Models.Customer", "Customer")
+                        .WithMany("Rentals")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("CinemaApp.Models.Customer", b =>
+                {
+                    b.Navigation("Rentals");
                 });
 #pragma warning restore 612, 618
         }
