@@ -1,0 +1,99 @@
+TP4
+
+bases : CinemaDbTP4, RentalDbTP4, IdentityDbTP4 (une par contexte). le projet est une copie du tp3, ApplicationDbContext renomme en CatalogDbContext
+les controleurs n'utilisent plus aucun DbContext (verifie avec une recherche dans Controllers/), ils passent par les services. seul UserManager est injecte dans certains controleurs
+
+I.
+
+Q1. l'erreur :
+InvalidOperationException: Unable to resolve service for type 'Microsoft.EntityFrameworkCore.DbContext' while attempting to activate 'CinemaApp.Repositories.GenericRepository`1[CinemaApp.Models.Movie]'
+pourquoi : GenericRepository<T> demande un DbContext dans son constructeur mais le conteneur ne connait que CatalogDbContext et RentalDbContext (AddDbContext enregistre le type concret, pas la classe de base DbContext). avec deux contextes il ne peut pas deviner lequel prendre
+solution : GenericRepository<T, TContext> where TContext : DbContext, et j'enregistre chaque entite avec son contexte :
+  IGenericRepository<Movie> -> GenericRepository<Movie, CatalogDbContext>
+  idem Genre (catalog), Customer / Rental / MembershipType (rental)
+pourquoi pas les autres : mettre TContext dans l'interface (IGenericRepository<T, TContext>) oblige les services a connaitre le contexte, ca fuit. des repositories specifiques par contexte (CatalogRepository<T>, RentalRepository<T>) marchent aussi mais ca fait deux classes quasi identiques. comme une entite appartient a un seul contexte, une inscription par entite suffit et l'interface reste IGenericRepository<T>
+
+Q2. dans le service. le repository fait juste Add/Update/Remove et le service appelle SaveChangesAsync une fois a la fin de l'operation metier, comme ca plusieurs modifications partent dans une seule transaction. si le repository sauvegardait a chaque appel on perd l'atomicite. un Unit of Work serait mieux s'il y avait plusieurs repositories sur le meme contexte, mais ici ca change rien (j'ai mis SaveChangesAsync sur le repository qui delegue au contexte, ce sont les services qui l'appellent)
+
+Q3. IReviewRepository est sur MongoDB, pas EF : pas de DbSet ni de change tracking, donc Update/Remove/SaveChanges n'ont pas le meme sens, l'id est un ObjectId (string) et pas un object id EF, et Query() en IQueryable EF n'existe pas. si on heritait de IGenericRepository<T> il faudrait soit lever NotSupportedException soit faire semblant, ca viole le principe de substitution (Liskov) et la ségrégation des interfaces. donc interface a part avec GetByMovie, Add, GetAverage
+
+I.4 / I.5 les 12 methodes sont dans MovieService / GenreService / RentalService en notation methode :
+1 GetByGenreNameAsync   2 GetAllOrderedAsync (OrderBy + ThenBy)   3 GetByGenreIdAsync (repo)   4 GetAvailableByGenrePagedAsync
+5 GetMovieListAsync (Select)   6 GetMovieCountByGenreAsync (GroupBy, Count, OrderByDescending, avec les genres a 0)
+7 SearchAsync (Where chaines sur IQueryable, ToLower)   8 CanDeleteGenreAsync (All)
+9 GetLastRentalsAsync (OrderByDescending + Take)   10 GetMostRentedMoviesAsync (GroupBy + Take)
+11 GetNeverRentedMoviesAsync (Contains sur les ids de l'autre base)   12 GetAverageRentalsPerCustomerAsync (Average)
+la page /Stats (admin) affiche 5, 6, 10, 11, 12 et le sql ci dessous. valeurs verifiees avec des locations de test : par genre Science-fiction 2, Action 1, Drame 0 / plus loue Interstellar 2 / jamais loues Inception, Gladiator / moyenne 1,00
+
+SQL de la requete 4 (films disponibles du genre Action, tri par nom, page 1 de 5) avec ToQueryString :
+DECLARE @genreId uniqueIdentifier = '84ca0bcd-082c-49cb-aa77-ea2f1f5f8285';
+DECLARE @p int = 0;
+DECLARE @p2 int = 5;
+
+SELECT [m].[Id], [m].[GenreId], [m].[IsAvailable], [m].[Name]
+FROM [Movies] AS [m]
+WHERE [m].[IsAvailable] = CAST(1 AS bit) AND [m].[GenreId] = @genreId
+ORDER BY [m].[Name]
+OFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY
+
+la pagination c'est OFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY (Skip -> OFFSET, Take -> FETCH NEXT), le filtre et le tri sont faits par sql server
+
+version avec ToList() trop tot (GetAvailableByGenreToListTooEarlyAsync) :
+SELECT [m].[Id], [m].[GenreId], [m].[IsAvailable], [m].[Name]
+FROM [Movies] AS [m]
+-> pas de WHERE, pas de ORDER BY, pas de OFFSET. ToList() execute la requete tout de suite donc toute la table est chargee en memoire (3 lignes chargees pour en garder 1) et ensuite Where/OrderBy/Skip/Take sont faits en C# par LINQ to Objects. sans ToList() la requete reste un IQueryable (execution differee) et EF construit un seul sql avec tout. avec une grosse table c'est beaucoup plus lent
+
+I.6
+Q4. Rental est dans RentalDb et Movie dans CinemaDb : deux contextes, deux bases, EF ne peut pas faire un join entre deux contextes dans un seul sql (une requete n'a qu'une seule connexion / un seul fournisseur). strategie en deux requetes : 1) les locations du client (rental), 2) un seul SELECT ... WHERE Id IN (ids des films) sur le catalogue (Contains), puis on associe en memoire avec un dictionnaire. le N+1 c'est faire une requete film par location dans une boucle (1 + N requetes), ici c'est toujours 2 requetes quelque soit le nombre de locations. code : ToViewModelsAsync / TitlesAsync dans RentalService
+
+I.7
+Q5. si MovieService est singleton : au demarrage en Development l'application plante a cause de la validation des scopes :
+Cannot consume scoped service 'CinemaApp.Data.CatalogDbContext' from singleton 'CinemaApp.Services.IMovieService'
+c'est la captive dependency : un singleton garde une reference vers un service scoped (le DbContext) qui devrait mourir a la fin de la requete, donc le contexte vit autant que l'application. en production (validation desactivee avec UseDefaultServiceProvider ValidateScopes=false pour tester) ca demarre mais c'est casse : j'ai lance 40 requetes en parallele sur /Movie, 39 ont fini en 500 avec "A second operation was started on this context instance before a previous operation completed" (DbContext pas thread safe, un seul contexte partage par toutes les requetes), et en plus le change tracker grossit sans fin et peut donner des donnees perimees
+
+II.
+Q6. j'ai choisi un troisieme contexte AppIdentityDbContext (base IdentityDbTP4). le catalogue = films/genres, rental = clients/locations (donnees metier), identity = comptes, mots de passe hashes, roles (donnees de securite). pas la meme responsabilite, pas le meme cycle de vie ni les memes droits d'acces, et on peut migrer / restaurer / supprimer l'un sans toucher aux autres. mettre Identity dans Catalog ou Rental melangerait la securite avec le metier
+ApplicationUser a CustomerId (int?) sans cle etrangere : le Customer est dans une autre base (RentalDbTP4) et sql server ne permet pas de FK entre deux bases (et EF non plus entre deux contextes), c'est une reference logique comme MovieId dans Rental
+
+Q7. avec UseAuthorization() avant UseAuthentication() : l'utilisateur est bien connecte (la page d'accueil affiche admin@cinema.local) mais toutes les pages protegees le redirigent vers /Identity/Account/Login?ReturnUrl=... meme pour l'admin (/Stats, /Rental/MesLocations -> 302 vers login). le middleware d'autorisation s'execute avant que l'authentification ait rempli HttpContext.User, donc il voit un anonyme. il faut Authentication puis Authorization
+
+tables AspNet* creees dans IdentityDbTP4 : AspNetUsers, AspNetRoles, AspNetUserRoles, AspNetUserClaims, AspNetUserLogins, AspNetUserTokens, AspNetRoleClaims (+ __EFMigrationsHistory). AspNetUsers a les colonnes City (nvarchar, nullable) et CustomerId (int, nullable)
+pages Identity scaffoldees avec dotnet aspnet-codegenerator identity --dbContext CinemaApp.Data.AppIdentityDbContext --files "Account.Register;Account.Login;Account.Logout" et City ajoute dans InputModel, la vue et OnPostAsync. politique de mot de passe : 8 caracteres mini, un chiffre, une majuscule, une minuscule (test : "abc" -> trop court, "abcdefghij" -> "Passwords must have at least one digit")
+
+Q8. si la creation du Customer plante apres celle de l'utilisateur on a un utilisateur sans client (deux bases, pas de transaction commune). deux strategies : compensation = supprimer l'utilisateur si le customer echoue (mais la suppression peut echouer elle aussi et laisse un etat incoherent), ou creation paresseuse = on cree le Customer a la premiere location. j'ai implemente la plus robuste : a l'inscription j'essaie de creer le customer (try/catch, erreur loggee) et si ca echoue CustomerId reste null, puis RentalService.GetCustomerIdAsync(createIfMissing) le cree a la premiere location. ca ne depend pas d'une deuxieme ecriture qui doit reussir, l'utilisateur n'est jamais bloque
+
+II.3 roles Admin et Customer + compte admin crees au demarrage dans Program.cs s'ils n'existent pas. le mot de passe admin n'est pas dans le code ni dans appsettings : il est dans les User Secrets
+  dotnet user-secrets init
+  dotnet user-secrets set "AdminPassword" "..."
+et lu avec builder.Configuration["AdminPassword"] (AdminEmail est dans appsettings.json, ce n'est pas un secret). verifie : 0 occurrence du mot de passe dans les fichiers versionnes
+
+II.4 autorisation : Movie Index/Details [AllowAnonymous], Genre Index anonyme, Genre/Movie create-edit-delete [Authorize(Roles = "Admin")], Rental louer / mes locations [Authorize], UserManagement / Stats / Customer Admin
+
+Q9. utilisateur non connecte sur une action Admin : 302 vers /Identity/Account/Login?ReturnUrl=/Stats. utilisateur connecte sans le role Admin : 302 vers /Identity/Account/AccessDenied?ReturnUrl=/Stats (la page AccessDenied repond 200). l'admin : 200. ce n'est pas un 401 / 403 direct parce que l'authentification par cookie transforme le challenge (401) et le forbid (403) en redirections
+
+II.5 POST /Rental/Louer/{movieId} : l'utilisateur vient de _userManager.GetUserId(User), on verifie que le film existe et IsAvailable, on cree le Rental (RentalDbContext) et on passe IsAvailable a false (CatalogDbContext), puis redirection vers Mes locations. [ValidateAntiForgeryToken] sur toutes les actions POST. Mes locations ne renvoie que les locations du client courant
+
+Q10. scenario : le film est disponible. A et B cliquent sur Louer en meme temps. les deux requetes lisent le film (IsAvailable = true) avant que l'autre ait ecrit, les deux passent la verification, les deux creent un Rental et les deux mettent IsAvailable a false -> le film est loue deux fois. reproduit : j'ai envoye les deux POST en parallele avec deux comptes, 6 essais sur 6 donnent 2 locations pour le meme film
+protection : Movie.RowVersion avec [Timestamp] (colonne rowversion, migration MovieRowVersion) et dans RentalService je modifie le film en premier (IsAvailable = false + SaveChanges) avant d'inserer la location. le UPDATE contient WHERE RowVersion = ..., si l'autre requete a deja modifie le film 0 ligne est touchee et EF leve DbUpdateConcurrencyException. je l'attrape et je renvoie "Film déjà loué par un autre client" sans creer de location. si l'insertion du rental echoue ensuite je remets IsAvailable a true (compensation). apres correction : 6 essais sur 6 donnent exactement 1 location (l'autre requete est refusee avec un message)
+
+Q11. j'ai ajoute Rental/Details/{id}. premiere version sans verification : clientb connecte ouvre /Rental/Details/22 et voit la location de clienta (film, email de clienta, date) en changeant juste l'id dans l'url. cette faille s'appelle IDOR (Insecure Direct Object Reference), un controle d'acces casse (Broken Access Control, A01 owasp). correction dans le service : GetRentalDetailsAsync(id, userId) cherche la location avec r.Id == id ET r.CustomerId == le client de l'utilisateur, sinon null -> 404. apres : clienta 200, clientb 404, anonyme 302 vers login. Rendre une location suit la meme regle (clientb ne peut pas rendre celle de clienta, 404)
+
+III. scenario (traces de mon test automatique sur l'appli qui tourne)
+1 anonyme ouvre le catalogue : 200, 3 films listes, pas de lien "Mes locations"
+2 anonyme /Rental/MesLocations : 302 vers /Identity/Account/Login?ReturnUrl=/Rental/MesLocations
+3 inscription avec ville : AspNetUsers clienta@test.com | City=Sousse | CustomerId=4, et un Customer cree dans rental.Customers (Id=4), role Customer
+4 client loue Inception : POST /Rental/Louer/1 -> 302 /Rental/MesLocations, Movies.IsAvailable = False, une ligne rental.Rentals (MovieId=1)
+5 meme client loue le meme film : bouton Louer plus affiche ("Film indisponible"), et en forcant le POST -> redirection vers les details avec le message "Film indisponible"
+6 client tente Genre/Create : 302 vers /Identity/Account/AccessDenied?ReturnUrl=/Genre/Create (pareil pour Movie/Create)
+7 admin cree un genre : POST /Genre/Create -> 302 /Genre, la liste affiche Western (supprime apres le test)
+8 admin ouvre la liste des utilisateurs : 200, admin@cinema.local / Tunis, clienta@test.com / Sousse. un client sur la meme page : 302 vers AccessDenied
+
+ce qui n'a pas marche et comment j'ai resolu
+- dotnet add package prenait EF Core 11 qui n'est pas compatible avec net10.0 (NU1202) : j'ai fixe EF Core et dotnet-ef sur la version 10.0.15
+- Genre.Id passe de int a Guid au tp3 : sql server ne peut pas convertir les lignes existantes, donc migrations refaites de zero sur de nouvelles bases (une par tp)
+- le tp4 copie du tp3 : apres la copie il faut dotnet restore (pas de obj/)
+- l'erreur Q1 (DbContext introuvable) : voir plus haut, resolue avec le parametre de type TContext
+- le scaffolder identity a refuse --userClass avec --dbContext ("cannot be used to specify a user class when using an existing DbContext") : je l'ai enleve, la classe utilisateur est deja dans le contexte
+- au premier test les POST sur Rental renvoyaient 400 : le token anti-falsification n'est plus dans la page pour un anonyme (le formulaire Louer n'est affiche qu'aux connectes), c'etait mon test, pas l'appli
+- mongodb : pas de serveur sur ma machine, la partie avis (liste, ajout, moyenne) n'a pas ete testee avec un vrai mongo, seulement que la page details marche quand mongo est eteint (message "Avis indisponibles")
+- pas de pdf, juste ce fichier
