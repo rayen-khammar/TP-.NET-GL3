@@ -1,0 +1,18 @@
+TP1
+
+2) sans le mois ca donne 404 parce que {month} est obligatoire dans la route. pour le rendre optionnel on met {month?} et int? month dans l'action
+
+3) {year:int:length(4)}/{month:int:range(1,12)?}
+/released/20/03 -> 404
+/released/2020/13 -> 404
+
+4) pas besoin de MapControllers() j'ai teste ca marche sans. MapControllers c'est pour les attributs, MapControllerRoute c'est la route globale pour tous les controleurs
+
+attributs : + plus lisible, on voit l'url sur l'action, + plus precis, + bien pour les api / - routes partout dans les controleurs
+conventionnel : + tout est dans Program.cs / - moins flexible pour les urls speciales, l'ordre compte
+
+5) une vue peut avoir un seul @model. le viewmodel met movie et customers dans un seul objet
+
+6) fait, /Movie/CustomerDetails/99 -> Client introuvable
+
+7) fait
