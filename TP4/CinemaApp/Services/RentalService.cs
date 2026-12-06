@@ -94,19 +94,25 @@ namespace CinemaApp.Services
             if (!await _customers.Query().AnyAsync(c => c.Id == customerId))
                 return (false, "Client introuvable");
 
-            var rental = new Rental { MovieId = movieId, CustomerId = customerId, RentedAt = DateTime.Now };
-            await _rentals.AddAsync(rental);
-            await _rentals.SaveChangesAsync();
+            movie.IsAvailable = false;
+            try
+            {
+                await _movies.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return (false, "Film déjà loué par un autre client");
+            }
 
             try
             {
-                movie.IsAvailable = false;
-                await _movies.SaveChangesAsync();
+                await _rentals.AddAsync(new Rental { MovieId = movieId, CustomerId = customerId, RentedAt = DateTime.Now });
+                await _rentals.SaveChangesAsync();
             }
             catch (Exception)
             {
-                _rentals.Remove(rental);
-                await _rentals.SaveChangesAsync();
+                movie.IsAvailable = true;
+                await _movies.SaveChangesAsync();
                 return (false, "Erreur, la location a été annulée");
             }
             return (true, null);
