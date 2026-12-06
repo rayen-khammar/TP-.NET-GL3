@@ -1,0 +1,38 @@
+TP3
+
+bases : CinemaDbTP3 et RentalDbTP3 (pour ne pas casser le tp2). j'ai refait les migrations de zero (CatalogV2, SeedCatalog, RentalV2, SeedRental) parce que Genre.Id passe de int a Guid et sql server ne peut pas convertir les lignes existantes
+Customer etait deja que dans RentalDbContext, rien a enlever du catalogue
+DeleteBehavior.Restrict sur Genre->Movie, Customer->MembershipType et Rental->Customer, on ne peut pas supprimer un parent qui a des enfants
+
+2. sql genere
+
+Include :
+SELECT [c].[Id], [c].[Email], [c].[MembershipTypeId], [c].[Name], [m].[Id], [m].[DiscountPercent], [m].[Name]
+FROM [rental].[Customers] AS [c]
+INNER JOIN [rental].[MembershipTypes] AS [m] ON [c].[MembershipTypeId] = [m].[Id]
+ORDER BY [c].[Name]
+
+Select :
+SELECT [c].[Name], [c].[Email], [m].[Name] AS [MembershipName], [m].[DiscountPercent]
+FROM [rental].[Customers] AS [c]
+INNER JOIN [rental].[MembershipTypes] AS [m] ON [c].[MembershipTypeId] = [m].[Id]
+ORDER BY [c].[Name]
+
+on remarque : les deux font le meme join mais Include ramene toutes les colonnes des deux tables (Id, MembershipTypeId...) alors que Select ramene que les 4 colonnes dont on a besoin
+c'est un INNER JOIN parce que MembershipTypeId n'est pas nullable
+
+AsNoTracking : EF ne garde pas les entites dans le change tracker, donc moins de memoire et plus rapide pour une lecture. par contre si on modifie l'objet SaveChanges ne verra rien
+
+ModelState : ViewBag.Errors recupere tous les messages d'erreur de tous les champs dans une liste et la vue les affiche dans un <ul>
+ex avec nom vide, email faux et abonnement "abc" ca affiche :
+- The Name field is required.
+- The Email field is not a valid e-mail address.
+- The value 'abc' is not valid for MembershipTypeId.
+les 2 premieres viennent des attributs [Required] et [EmailAddress], la 3eme c'est une erreur de liaison (texte dans un int)
+
+4.1 messages en francais dans [Required] et [StringLength], IsAvailable est mis a true dans le controleur et pas dans le Bind donc l'utilisateur peut pas le changer (teste avec IsAvailable=false dans le formulaire, ca reste true)
+
+4.2 RentalService modifie deux bases (rental + IsAvailable du film). pas de transaction possible entre les deux donc si le 2eme SaveChanges plante je supprime la location (compensation)
+
+5 mongodb : avis, insertion et moyenne ($avg avec Aggregate, Match + Group)
+pas teste avec un vrai mongo (pas de serveur sur ma machine), j'ai juste teste que la page details marche quand mongo est eteint (message avis indisponibles)

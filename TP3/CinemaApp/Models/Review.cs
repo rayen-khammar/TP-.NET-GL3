@@ -13,6 +13,8 @@ namespace CinemaApp.Models
         public int Rating { get; set; }
         public string Comment { get; set; } = string.Empty;
         public List<string> Tags { get; set; } = new List<string>();
+        public bool? Spoiler { get; set; }
+        public string? Language { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

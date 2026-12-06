@@ -12,7 +12,7 @@ namespace CinemaApp.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(int movieId, int rating, string? comment, string? tags)
+        public async Task<IActionResult> Create(int movieId, int rating, string? comment, string? tags, bool spoiler, string? language)
         {
             if (rating >= 1 && rating <= 5)
             {
@@ -21,7 +21,9 @@ namespace CinemaApp.Controllers
                     MovieId = movieId,
                     Rating = rating,
                     Comment = comment ?? string.Empty,
-                    Tags = (tags ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()
+                    Tags = (tags ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
+                    Spoiler = spoiler ? true : null,
+                    Language = string.IsNullOrWhiteSpace(language) ? null : language.Trim()
                 };
                 await _reviews.AddAsync(review);
             }

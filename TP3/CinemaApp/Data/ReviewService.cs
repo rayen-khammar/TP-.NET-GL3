@@ -1,4 +1,5 @@
 using CinemaApp.Models;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace CinemaApp.Data
@@ -20,5 +21,14 @@ namespace CinemaApp.Data
 
         public async Task AddAsync(Review review)
             => await _reviews.InsertOneAsync(review);
+
+        public async Task<double> GetAverageAsync(int movieId)
+        {
+            var result = await _reviews.Aggregate()
+                .Match(r => r.MovieId == movieId)
+                .Group(new BsonDocument { { "_id", "$MovieId" }, { "avg", new BsonDocument("$avg", "$Rating") } })
+                .FirstOrDefaultAsync();
+            return result == null ? 0 : result["avg"].ToDouble();
+        }
     }
 }

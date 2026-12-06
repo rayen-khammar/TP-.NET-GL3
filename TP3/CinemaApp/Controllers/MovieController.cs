@@ -60,19 +60,23 @@ namespace CinemaApp.Controllers
                 .FirstOrDefaultAsync(m => m.Id == id);
             if (movie == null) return NotFound();
 
-            ViewBag.Customers = new SelectList(await _rentalService.GetCustomersAsync(), "Id", "Name");
+            var vm = new MovieDetailsViewModel
+            {
+                Movie = movie,
+                Customers = await _rentalService.GetCustomersAsync()
+            };
 
             try
             {
-                ViewBag.Reviews = await _reviews.GetByMovieAsync(movie.Id);
+                vm.Reviews = await _reviews.GetByMovieAsync(movie.Id);
+                vm.AverageRating = await _reviews.GetAverageAsync(movie.Id);
             }
             catch (Exception)
             {
-                ViewBag.Reviews = new List<Review>();
-                ViewBag.ReviewsError = true;
+                vm.ReviewsError = true;
             }
 
-            return View(movie);
+            return View(vm);
         }
 
         public IActionResult Create()
