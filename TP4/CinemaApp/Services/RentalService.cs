@@ -1,4 +1,4 @@
-using CinemaApp.Data;
+﻿using CinemaApp.Data;
 using CinemaApp.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,10 +6,10 @@ namespace CinemaApp.Services
 {
     public class RentalService
     {
-        private readonly ApplicationDbContext _catalog;
+        private readonly CatalogDbContext _catalog;
         private readonly RentalDbContext _rentals;
 
-        public RentalService(ApplicationDbContext catalog, RentalDbContext rentals)
+        public RentalService(CatalogDbContext catalog, RentalDbContext rentals)
         {
             _catalog = catalog;
             _rentals = rentals;
