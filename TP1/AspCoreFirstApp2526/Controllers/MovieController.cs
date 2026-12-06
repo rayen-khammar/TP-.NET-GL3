@@ -16,5 +16,10 @@ namespace AspCoreFirstApp2526.Controllers
             };
             return View(movies);
         }
+        // GET: /Movie/Edit/1
+        public IActionResult Edit(int id)
+        {
+            return Content("Test Id" + id);
+        }
     }
 }
