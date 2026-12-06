@@ -1,87 +1,49 @@
-﻿using CinemaApp.Data;
-using CinemaApp.Models;
+﻿using CinemaApp.Models;
+using CinemaApp.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace CinemaApp.Controllers
 {
     public class MovieController : Controller
     {
-        private readonly CatalogDbContext _db;
-        private readonly ReviewService _reviews;
-        private readonly CinemaApp.Services.RentalService _rentalService;
+        private readonly IMovieService _movies;
+        private readonly IGenreService _genres;
 
-        public MovieController(CatalogDbContext db, ReviewService reviews, CinemaApp.Services.RentalService rentalService)
+        public MovieController(IMovieService movies, IGenreService genres)
         {
-            _db = db;
-            _reviews = reviews;
-            _rentalService = rentalService;
+            _movies = movies;
+            _genres = genres;
         }
 
-        public async Task<IActionResult> Index(string? sortOrder, int page = 1, int pageSize = 5)
+        public async Task<IActionResult> Index(string? keyword, Guid? genreId, bool onlyAvailable, string? sortOrder, int page = 1, int pageSize = 5)
         {
-            if (page < 1) page = 1;
-            if (pageSize < 1) pageSize = 5;
-            if (pageSize > 50) pageSize = 50;
+            var result = await _movies.GetPagedAsync(keyword, genreId, onlyAvailable, sortOrder, page, pageSize);
 
-            var query = _db.Movies.Include(m => m.Genre).AsNoTracking();
-
-            query = sortOrder switch
-            {
-                "name" => query.OrderBy(m => m.Name),
-                "name_desc" => query.OrderByDescending(m => m.Name),
-                "genre" => query.OrderBy(m => m.Genre!.Name),
-                "genre_desc" => query.OrderByDescending(m => m.Genre!.Name),
-                _ => query.OrderBy(m => m.Id)
-            };
-
-            int total = await query.CountAsync();
-            int totalPages = (int)Math.Ceiling(total / (double)pageSize);
-            if (totalPages > 0 && page > totalPages) page = totalPages;
-
-            var movies = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-
+            ViewBag.Genres = new SelectList(await _genres.GetAllAsync(), "Id", "Name", genreId);
+            ViewBag.Keyword = keyword;
+            ViewBag.GenreId = genreId;
+            ViewBag.OnlyAvailable = onlyAvailable;
             ViewBag.SortOrder = sortOrder;
             ViewBag.NameSort = sortOrder == "name" ? "name_desc" : "name";
             ViewBag.GenreSort = sortOrder == "genre" ? "genre_desc" : "genre";
-            ViewBag.Page = page;
-            ViewBag.PageSize = pageSize;
-            ViewBag.TotalPages = totalPages;
 
-            return View(movies);
+            return View(result);
         }
 
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null) return NotFound();
 
-            var movie = await _db.Movies.Include(m => m.Genre).AsNoTracking()
-                .FirstOrDefaultAsync(m => m.Id == id);
-            if (movie == null) return NotFound();
-
-            var vm = new MovieDetailsViewModel
-            {
-                Movie = movie,
-                Customers = await _rentalService.GetCustomersAsync()
-            };
-
-            try
-            {
-                vm.Reviews = await _reviews.GetByMovieAsync(movie.Id);
-                vm.AverageRating = await _reviews.GetAverageAsync(movie.Id);
-            }
-            catch (Exception)
-            {
-                vm.ReviewsError = true;
-            }
+            var vm = await _movies.GetDetailsAsync(id.Value);
+            if (vm == null) return NotFound();
 
             return View(vm);
         }
 
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            ViewData["GenreId"] = new SelectList(_db.Genres, "Id", "Name");
+            await FillGenres();
             return View();
         }
 
@@ -89,17 +51,15 @@ namespace CinemaApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name,GenreId")] Movie movie)
         {
-            if (!await _db.Genres.AnyAsync(g => g.Id == movie.GenreId))
+            if (!await _genres.ExistsAsync(movie.GenreId))
                 ModelState.AddModelError("GenreId", "Genre invalide");
 
             if (ModelState.IsValid)
             {
-                movie.IsAvailable = true;
-                _db.Movies.Add(movie);
-                await _db.SaveChangesAsync();
+                await _movies.CreateAsync(movie);
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["GenreId"] = new SelectList(_db.Genres, "Id", "Name", movie.GenreId);
+            await FillGenres(movie.GenreId);
             return View(movie);
         }
 
@@ -107,10 +67,10 @@ namespace CinemaApp.Controllers
         {
             if (id == null) return NotFound();
 
-            var movie = await _db.Movies.FindAsync(id);
+            var movie = await _movies.GetByIdAsync(id.Value);
             if (movie == null) return NotFound();
 
-            ViewData["GenreId"] = new SelectList(_db.Genres, "Id", "Name", movie.GenreId);
+            await FillGenres(movie.GenreId);
             return View(movie);
         }
 
@@ -120,20 +80,15 @@ namespace CinemaApp.Controllers
         {
             if (id != movie.Id) return NotFound();
 
-            if (!await _db.Genres.AnyAsync(g => g.Id == movie.GenreId))
+            if (!await _genres.ExistsAsync(movie.GenreId))
                 ModelState.AddModelError("GenreId", "Genre invalide");
 
             if (ModelState.IsValid)
             {
-                var existing = await _db.Movies.FindAsync(id);
-                if (existing == null) return NotFound();
-
-                existing.Name = movie.Name;
-                existing.GenreId = movie.GenreId;
-                await _db.SaveChangesAsync();
+                if (!await _movies.UpdateAsync(id, movie.Name, movie.GenreId)) return NotFound();
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["GenreId"] = new SelectList(_db.Genres, "Id", "Name", movie.GenreId);
+            await FillGenres(movie.GenreId);
             return View(movie);
         }
 
@@ -141,8 +96,7 @@ namespace CinemaApp.Controllers
         {
             if (id == null) return NotFound();
 
-            var movie = await _db.Movies.Include(m => m.Genre).AsNoTracking()
-                .FirstOrDefaultAsync(m => m.Id == id);
+            var movie = await _movies.GetByIdAsync(id.Value);
             if (movie == null) return NotFound();
 
             return View(movie);
@@ -152,13 +106,13 @@ namespace CinemaApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var movie = await _db.Movies.FindAsync(id);
-            if (movie != null)
-            {
-                _db.Movies.Remove(movie);
-                await _db.SaveChangesAsync();
-            }
+            await _movies.DeleteAsync(id);
             return RedirectToAction(nameof(Index));
+        }
+
+        private async Task FillGenres(Guid? selected = null)
+        {
+            ViewData["GenreId"] = new SelectList(await _genres.GetAllAsync(), "Id", "Name", selected);
         }
     }
 }

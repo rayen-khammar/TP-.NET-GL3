@@ -1,8 +1,7 @@
-@model CinemaApp.Models.MovieDetailsViewModel
+@model CinemaApp.ViewModels.MovieDetailsViewModel
 
 @{
     ViewData["Title"] = "Details";
-    var customers = new SelectList(Model.Customers, "Id", "Name");
 }
 
 <h1>Details</h1>
@@ -33,7 +32,11 @@
     </dl>
 </div>
 <div>
-    <a asp-action="Edit" asp-route-id="@Model.Movie.Id">Edit</a> |
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Edit" asp-route-id="@Model.Movie.Id">Edit</a>
+        <span> | </span>
+    }
     <a asp-action="Index">Back to List</a>
 </div>
 
@@ -42,17 +45,19 @@
 {
     <p class="text-danger">@TempData["RentError"]</p>
 }
-@if (Model.Movie.IsAvailable)
+@if (!Model.Movie.IsAvailable)
 {
-    <form asp-controller="Rental" asp-action="Rent" method="post" class="col-md-4">
-        <input type="hidden" name="movieId" value="@Model.Movie.Id" />
-        <select name="customerId" class="form-control" asp-items="customers"></select>
-        <input type="submit" value="Louer" class="btn btn-success mt-2" />
+    <p class="text-muted">Film indisponible</p>
+}
+else if (User.Identity?.IsAuthenticated == true)
+{
+    <form asp-controller="Rental" asp-action="Louer" asp-route-movieId="@Model.Movie.Id" method="post">
+        <input type="submit" value="Louer" class="btn btn-success" />
     </form>
 }
 else
 {
-    <p class="text-muted">Film indisponible</p>
+    <p class="text-muted">Connectez-vous pour louer ce film</p>
 }
 
 <hr />
@@ -82,29 +87,32 @@ else
         </div>
     }
 
-    <h5 class="mt-4">Donner un avis</h5>
-    <form asp-controller="Review" asp-action="Create" method="post" class="col-md-4">
-        <input type="hidden" name="movieId" value="@Model.Movie.Id" />
-        <div class="form-group">
-            <label>Note (1-5)</label>
-            <input type="number" name="rating" min="1" max="5" value="5" class="form-control" />
-        </div>
-        <div class="form-group">
-            <label>Commentaire</label>
-            <input type="text" name="comment" class="form-control" />
-        </div>
-        <div class="form-group">
-            <label>Etiquettes (séparées par des virgules)</label>
-            <input type="text" name="tags" class="form-control" />
-        </div>
-        <div class="form-group">
-            <label>Langue</label>
-            <input type="text" name="language" class="form-control" />
-        </div>
-        <div class="form-check mt-2">
-            <input type="checkbox" name="spoiler" value="true" class="form-check-input" id="spoiler" />
-            <label for="spoiler" class="form-check-label">Spoiler</label>
-        </div>
-        <input type="submit" value="Envoyer" class="btn btn-primary mt-2" />
-    </form>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <h5 class="mt-4">Donner un avis</h5>
+        <form asp-controller="Review" asp-action="Create" method="post" class="col-md-4">
+            <input type="hidden" name="movieId" value="@Model.Movie.Id" />
+            <div class="form-group">
+                <label>Note (1-5)</label>
+                <input type="number" name="rating" min="1" max="5" value="5" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label>Commentaire</label>
+                <input type="text" name="comment" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label>Etiquettes (séparées par des virgules)</label>
+                <input type="text" name="tags" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label>Langue</label>
+                <input type="text" name="language" class="form-control" />
+            </div>
+            <div class="form-check mt-2">
+                <input type="checkbox" name="spoiler" value="true" class="form-check-input" id="spoiler" />
+                <label for="spoiler" class="form-check-label">Spoiler</label>
+            </div>
+            <input type="submit" value="Envoyer" class="btn btn-primary mt-2" />
+        </form>
+    }
 }

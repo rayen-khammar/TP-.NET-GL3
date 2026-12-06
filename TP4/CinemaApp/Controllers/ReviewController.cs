@@ -1,14 +1,14 @@
-using CinemaApp.Data;
 using CinemaApp.Models;
+using CinemaApp.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CinemaApp.Controllers
 {
     public class ReviewController : Controller
     {
-        private readonly ReviewService _reviews;
+        private readonly IMovieService _movies;
 
-        public ReviewController(ReviewService reviews) => _reviews = reviews;
+        public ReviewController(IMovieService movies) => _movies = movies;
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -25,7 +25,7 @@ namespace CinemaApp.Controllers
                     Spoiler = spoiler ? true : null,
                     Language = string.IsNullOrWhiteSpace(language) ? null : language.Trim()
                 };
-                await _reviews.AddAsync(review);
+                await _movies.AddReviewAsync(review);
             }
             return RedirectToAction("Details", "Movie", new { id = movieId });
         }

@@ -6,15 +6,24 @@
 
 <h1>Genres</h1>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
+@if (TempData["Error"] != null)
+{
+    <p class="text-danger">@TempData["Error"]</p>
+}
+
+@if (User.IsInRole("Admin"))
+{
+    <p>
+        <a asp-action="Create">Create New</a>
+    </p>
+}
 <table class="table">
     <thead>
         <tr>
             <th>
                 @Html.DisplayNameFor(model => model.Name)
             </th>
+            <th></th>
         </tr>
     </thead>
     <tbody>
@@ -22,6 +31,14 @@
         <tr>
             <td>
                 @Html.DisplayFor(modelItem => item.Name)
+            </td>
+            <td>
+                @if (User.IsInRole("Admin"))
+                {
+                    <form asp-action="Delete" asp-route-id="@item.Id" method="post">
+                        <input type="submit" value="Delete" class="btn btn-sm btn-outline-danger" />
+                    </form>
+                }
             </td>
         </tr>
 }

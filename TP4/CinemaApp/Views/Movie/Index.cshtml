@@ -1,10 +1,12 @@
-@model IEnumerable<CinemaApp.Models.Movie>
+@model CinemaApp.ViewModels.PagedResult<CinemaApp.ViewModels.MovieListItemVm>
 
 @{
     ViewData["Title"] = "Movies";
-    int page = ViewBag.Page;
-    int pageSize = ViewBag.PageSize;
-    int totalPages = ViewBag.TotalPages;
+    int page = Model.Page;
+    int totalPages = Model.TotalPages;
+    string? keyword = ViewBag.Keyword;
+    Guid? genreId = ViewBag.GenreId;
+    bool onlyAvailable = ViewBag.OnlyAvailable;
     string? sortOrder = ViewBag.SortOrder;
 }
 
@@ -13,35 +15,53 @@
 <p>
     <a asp-action="Create">Create New</a>
 </p>
+
+<form asp-action="Index" method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <input type="text" name="keyword" value="@keyword" class="form-control" placeholder="Rechercher" />
+    </div>
+    <div class="col-auto">
+        <select name="genreId" class="form-control" asp-items="ViewBag.Genres">
+            <option value="">Tous les genres</option>
+        </select>
+    </div>
+    <div class="col-auto form-check mt-2">
+        <input type="checkbox" name="onlyAvailable" value="true" class="form-check-input" id="onlyAvailable" checked="@onlyAvailable" />
+        <label class="form-check-label" for="onlyAvailable">Disponibles</label>
+    </div>
+    <div class="col-auto">
+        <input type="submit" value="Filtrer" class="btn btn-secondary" />
+    </div>
+</form>
+
 <table class="table">
     <thead>
         <tr>
             <th>
-                <a asp-action="Index" asp-route-sortOrder="@ViewBag.NameSort" asp-route-pageSize="@pageSize">Name</a>
+                <a asp-action="Index" asp-route-sortOrder="@ViewBag.NameSort" asp-route-keyword="@keyword" asp-route-genreId="@genreId" asp-route-onlyAvailable="@onlyAvailable" asp-route-pageSize="@Model.PageSize">Name</a>
             </th>
             <th>
-                <a asp-action="Index" asp-route-sortOrder="@ViewBag.GenreSort" asp-route-pageSize="@pageSize">Genre</a>
+                <a asp-action="Index" asp-route-sortOrder="@ViewBag.GenreSort" asp-route-keyword="@keyword" asp-route-genreId="@genreId" asp-route-onlyAvailable="@onlyAvailable" asp-route-pageSize="@Model.PageSize">Genre</a>
             </th>
             <th>Available</th>
             <th></th>
         </tr>
     </thead>
     <tbody>
-@foreach (var item in Model) {
+@foreach (var item in Model.Items) {
         <tr>
+            <td>@item.Name</td>
+            <td>@item.GenreName</td>
+            <td>@(item.IsAvailable ? "Yes" : "No")</td>
             <td>
-                @Html.DisplayFor(modelItem => item.Name)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Genre!.Name)
-            </td>
-            <td>
-                @(item.IsAvailable ? "Yes" : "No")
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                <a asp-action="Details" asp-route-id="@item.Id">Details</a>
+                @if (User.IsInRole("Admin"))
+                {
+                    <span> | </span>
+                    <a asp-action="Edit" asp-route-id="@item.Id">Edit</a>
+                    <span> | </span>
+                    <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                }
             </td>
         </tr>
 }
@@ -51,13 +71,13 @@
 <nav>
     <ul class="pagination">
         <li class="page-item @(page <= 1 ? "disabled" : "")">
-            <a class="page-link" asp-action="Index" asp-route-sortOrder="@sortOrder" asp-route-page="@(page - 1)" asp-route-pageSize="@pageSize">Previous</a>
+            <a class="page-link" asp-action="Index" asp-route-sortOrder="@sortOrder" asp-route-keyword="@keyword" asp-route-genreId="@genreId" asp-route-onlyAvailable="@onlyAvailable" asp-route-page="@(page - 1)" asp-route-pageSize="@Model.PageSize">Previous</a>
         </li>
         <li class="page-item disabled">
             <span class="page-link">Page @(page) / @Math.Max(totalPages, 1)</span>
         </li>
         <li class="page-item @(page >= totalPages ? "disabled" : "")">
-            <a class="page-link" asp-action="Index" asp-route-sortOrder="@sortOrder" asp-route-page="@(page + 1)" asp-route-pageSize="@pageSize">Next</a>
+            <a class="page-link" asp-action="Index" asp-route-sortOrder="@sortOrder" asp-route-keyword="@keyword" asp-route-genreId="@genreId" asp-route-onlyAvailable="@onlyAvailable" asp-route-page="@(page + 1)" asp-route-pageSize="@Model.PageSize">Next</a>
         </li>
     </ul>
 </nav>

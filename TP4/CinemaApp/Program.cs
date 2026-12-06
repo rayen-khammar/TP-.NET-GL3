@@ -12,7 +12,8 @@ builder.Services.AddDbContext<CatalogDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddSingleton<ReviewService>();
+builder.Services.AddScoped<CinemaApp.Services.IMovieService, CinemaApp.Services.MovieService>();
+builder.Services.AddScoped<CinemaApp.Services.IGenreService, CinemaApp.Services.GenreService>();
 builder.Services.AddScoped<CinemaApp.Services.RentalService>();
 
 builder.Services.AddDbContext<RentalDbContext>(options =>

@@ -1,5 +1,6 @@
-using CinemaApp.Data;
+﻿using CinemaApp.Data;
 using CinemaApp.Models;
+using CinemaApp.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;

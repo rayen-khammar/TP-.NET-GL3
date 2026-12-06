@@ -1,5 +1,6 @@
 ﻿using CinemaApp.Data;
 using CinemaApp.Models;
+using CinemaApp.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace CinemaApp.Services

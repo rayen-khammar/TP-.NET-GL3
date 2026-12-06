@@ -1,4 +1,4 @@
-using CinemaApp.Services;
+﻿using CinemaApp.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CinemaApp.Controllers

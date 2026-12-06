@@ -1,18 +1,17 @@
-﻿using CinemaApp.Data;
-using CinemaApp.Models;
+﻿using CinemaApp.Models;
+using CinemaApp.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace CinemaApp.Controllers
 {
     public class GenreController : Controller
     {
-        private readonly CatalogDbContext _db;
+        private readonly IGenreService _genres;
 
-        public GenreController(CatalogDbContext db) => _db = db;
+        public GenreController(IGenreService genres) => _genres = genres;
 
         public async Task<IActionResult> Index()
-            => View(await _db.Genres.AsNoTracking().ToListAsync());
+            => View(await _genres.GetAllAsync());
 
         public IActionResult Create() => View();
 
@@ -22,8 +21,16 @@ namespace CinemaApp.Controllers
         {
             if (!ModelState.IsValid) return View(genre);
 
-            _db.Genres.Add(genre);
-            await _db.SaveChangesAsync();
+            await _genres.CreateAsync(genre.Name);
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            if (!await _genres.DeleteAsync(id))
+                TempData["Error"] = "Impossible de supprimer : ce genre contient des films";
             return RedirectToAction(nameof(Index));
         }
     }
