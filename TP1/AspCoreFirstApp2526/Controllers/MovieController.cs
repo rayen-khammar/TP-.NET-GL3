@@ -5,7 +5,8 @@ namespace AspCoreFirstApp2526.Controllers
 {
     public class MovieController : Controller
     {
-        // GET: /Movie/Index
+        [Route("Movie")]
+        [Route("Movie/Index")]
         public IActionResult Index()
         {
             List<Movie> movies = new List<Movie>()
@@ -16,11 +17,14 @@ namespace AspCoreFirstApp2526.Controllers
             };
             return View(movies);
         }
-        // GET: /Movie/Edit/1
+
+        [Route("Movie/Edit/{id:int}")]
         public IActionResult Edit(int id)
         {
             return Content("Test Id" + id);
         }
+
+        [Route("Movie/released/{year:int:length(4)}/{month:int:range(1,12)?}")]
         public IActionResult ByRelease(int year, int? month)
         {
             return Content("Year=" + year + " Month=" + month);
