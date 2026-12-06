@@ -1,10 +1,12 @@
 ﻿using CinemaApp.Models;
 using CinemaApp.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CinemaApp.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class MovieController : Controller
     {
         private readonly IMovieService _movies;
@@ -16,6 +18,7 @@ namespace CinemaApp.Controllers
             _genres = genres;
         }
 
+        [AllowAnonymous]
         public async Task<IActionResult> Index(string? keyword, Guid? genreId, bool onlyAvailable, string? sortOrder, int page = 1, int pageSize = 5)
         {
             var result = await _movies.GetPagedAsync(keyword, genreId, onlyAvailable, sortOrder, page, pageSize);
@@ -31,6 +34,7 @@ namespace CinemaApp.Controllers
             return View(result);
         }
 
+        [AllowAnonymous]
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null) return NotFound();

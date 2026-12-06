@@ -1,9 +1,11 @@
-using CinemaApp.Services;
+﻿using CinemaApp.Services;
 using CinemaApp.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CinemaApp.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class StatsController : Controller
     {
         private readonly IMovieService _movies;

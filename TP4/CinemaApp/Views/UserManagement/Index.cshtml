@@ -1,0 +1,24 @@
+@model IEnumerable<CinemaApp.Models.ApplicationUser>
+
+@{
+    ViewData["Title"] = "Users";
+}
+
+<h1>Users</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Email</th>
+            <th>Ville</th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var u in Model) {
+        <tr>
+            <td>@u.Email</td>
+            <td>@u.City</td>
+        </tr>
+}
+    </tbody>
+</table>

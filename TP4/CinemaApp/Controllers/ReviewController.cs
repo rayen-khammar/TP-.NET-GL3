@@ -1,9 +1,11 @@
-using CinemaApp.Models;
+﻿using CinemaApp.Models;
 using CinemaApp.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CinemaApp.Controllers
 {
+    [Authorize]
     public class ReviewController : Controller
     {
         private readonly IMovieService _movies;

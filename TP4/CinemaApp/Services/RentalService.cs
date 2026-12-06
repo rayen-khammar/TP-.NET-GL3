@@ -1,6 +1,7 @@
 ﻿using CinemaApp.Models;
 using CinemaApp.Repositories;
 using CinemaApp.ViewModels;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace CinemaApp.Services
@@ -10,15 +11,82 @@ namespace CinemaApp.Services
         private readonly IMovieRepository _movies;
         private readonly IGenericRepository<Rental> _rentals;
         private readonly IGenericRepository<Customer> _customers;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public RentalService(IMovieRepository movies, IGenericRepository<Rental> rentals, IGenericRepository<Customer> customers)
+        public RentalService(IMovieRepository movies, IGenericRepository<Rental> rentals, IGenericRepository<Customer> customers, UserManager<ApplicationUser> userManager)
         {
             _movies = movies;
             _rentals = rentals;
             _customers = customers;
+            _userManager = userManager;
         }
 
-        public async Task<(bool Ok, string? Error)> RentAsync(int movieId, int customerId)
+        private async Task<int?> GetCustomerIdAsync(ApplicationUser user, bool createIfMissing)
+        {
+            if (user.CustomerId.HasValue && await _customers.Query().AnyAsync(c => c.Id == user.CustomerId.Value))
+                return user.CustomerId;
+            if (!createIfMissing) return null;
+
+            var customer = new Customer { Name = user.Email ?? user.UserName ?? "client", Email = user.Email, MembershipTypeId = 1 };
+            await _customers.AddAsync(customer);
+            await _customers.SaveChangesAsync();
+
+            user.CustomerId = customer.Id;
+            await _userManager.UpdateAsync(user);
+            return customer.Id;
+        }
+
+        public async Task<(bool Ok, string? Error)> LouerAsync(string userId, int movieId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return (false, "Utilisateur introuvable");
+
+            var customerId = await GetCustomerIdAsync(user, true);
+            return await RentAsync(movieId, customerId!.Value);
+        }
+
+        public async Task<bool> RendreAsync(string userId, int rentalId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return false;
+
+            var customerId = await GetCustomerIdAsync(user, false);
+            var rental = await _rentals.Query().FirstOrDefaultAsync(r => r.Id == rentalId && r.CustomerId == customerId);
+            if (rental == null) return false;
+
+            var movie = await _movies.GetByIdAsync(rental.MovieId);
+            _rentals.Remove(rental);
+            await _rentals.SaveChangesAsync();
+
+            if (movie != null)
+            {
+                movie.IsAvailable = true;
+                await _movies.SaveChangesAsync();
+            }
+            return true;
+        }
+
+        public async Task<List<RentalViewModel>> GetMyRentalsAsync(string userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return new List<RentalViewModel>();
+
+            var customerId = await GetCustomerIdAsync(user, false);
+            if (customerId == null) return new List<RentalViewModel>();
+
+            return await GetRentalHistoryAsync(customerId.Value);
+        }
+
+        public async Task<RentalViewModel?> GetRentalDetailsAsync(int rentalId)
+        {
+            var rental = await _rentals.Query().AsNoTracking().Include(r => r.Customer)
+                .FirstOrDefaultAsync(r => r.Id == rentalId);
+            if (rental == null) return null;
+
+            return (await ToViewModelsAsync(new List<Rental> { rental })).First();
+        }
+
+        private async Task<(bool Ok, string? Error)> RentAsync(int movieId, int customerId)
         {
             var movie = await _movies.GetByIdAsync(movieId);
             if (movie == null) return (false, "Film introuvable");
