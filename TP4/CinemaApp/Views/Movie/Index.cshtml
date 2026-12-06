@@ -1,0 +1,63 @@
+@model IEnumerable<CinemaApp.Models.Movie>
+
+@{
+    ViewData["Title"] = "Movies";
+    int page = ViewBag.Page;
+    int pageSize = ViewBag.PageSize;
+    int totalPages = ViewBag.TotalPages;
+    string? sortOrder = ViewBag.SortOrder;
+}
+
+<h1>Movies</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                <a asp-action="Index" asp-route-sortOrder="@ViewBag.NameSort" asp-route-pageSize="@pageSize">Name</a>
+            </th>
+            <th>
+                <a asp-action="Index" asp-route-sortOrder="@ViewBag.GenreSort" asp-route-pageSize="@pageSize">Genre</a>
+            </th>
+            <th>Available</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.Name)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Genre!.Name)
+            </td>
+            <td>
+                @(item.IsAvailable ? "Yes" : "No")
+            </td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
+                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
+                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>
+
+<nav>
+    <ul class="pagination">
+        <li class="page-item @(page <= 1 ? "disabled" : "")">
+            <a class="page-link" asp-action="Index" asp-route-sortOrder="@sortOrder" asp-route-page="@(page - 1)" asp-route-pageSize="@pageSize">Previous</a>
+        </li>
+        <li class="page-item disabled">
+            <span class="page-link">Page @(page) / @Math.Max(totalPages, 1)</span>
+        </li>
+        <li class="page-item @(page >= totalPages ? "disabled" : "")">
+            <a class="page-link" asp-action="Index" asp-route-sortOrder="@sortOrder" asp-route-page="@(page + 1)" asp-route-pageSize="@pageSize">Next</a>
+        </li>
+    </ul>
+</nav>

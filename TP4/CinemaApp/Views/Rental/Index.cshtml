@@ -1,0 +1,32 @@
+@model IEnumerable<CinemaApp.Models.RentalViewModel>
+
+@{
+    ViewData["Title"] = "Rentals";
+}
+
+<h1>Rentals</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Movie</th>
+            <th>Customer</th>
+            <th>Rented at</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>@item.MovieName</td>
+            <td>@item.CustomerName</td>
+            <td>@item.RentedAt.ToString("dd/MM/yyyy HH:mm")</td>
+            <td>
+                <form asp-action="Return" asp-route-id="@item.Id" method="post">
+                    <input type="submit" value="Return" class="btn btn-sm btn-outline-secondary" />
+                </form>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>
