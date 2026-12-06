@@ -30,6 +30,24 @@
 </div>
 
 <hr />
+@if (TempData["RentError"] != null)
+{
+    <p class="text-danger">@TempData["RentError"]</p>
+}
+@if (Model.IsAvailable)
+{
+    <form asp-controller="Rental" asp-action="Rent" method="post" class="col-md-4">
+        <input type="hidden" name="movieId" value="@Model.Id" />
+        <select name="customerId" class="form-control" asp-items="ViewBag.Customers"></select>
+        <input type="submit" value="Louer" class="btn btn-success mt-2" />
+    </form>
+}
+else
+{
+    <p class="text-muted">Film indisponible</p>
+}
+
+<hr />
 <h4>Reviews</h4>
 @if (ViewBag.ReviewsError == true)
 {
