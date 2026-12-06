@@ -21,5 +21,9 @@ namespace AspCoreFirstApp2526.Controllers
         {
             return Content("Test Id" + id);
         }
+        public IActionResult ByRelease(int year,int month)
+        {
+            return Content("Year=" + year + "Month=" + month);
+        }
     }
 }
