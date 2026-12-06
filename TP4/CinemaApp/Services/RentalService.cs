@@ -77,10 +77,16 @@ namespace CinemaApp.Services
             return await GetRentalHistoryAsync(customerId.Value);
         }
 
-        public async Task<RentalViewModel?> GetRentalDetailsAsync(int rentalId)
+        public async Task<RentalViewModel?> GetRentalDetailsAsync(int rentalId, string userId)
         {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return null;
+
+            var customerId = await GetCustomerIdAsync(user, false);
+            if (customerId == null) return null;
+
             var rental = await _rentals.Query().AsNoTracking().Include(r => r.Customer)
-                .FirstOrDefaultAsync(r => r.Id == rentalId);
+                .FirstOrDefaultAsync(r => r.Id == rentalId && r.CustomerId == customerId);
             if (rental == null) return null;
 
             return (await ToViewModelsAsync(new List<Rental> { rental })).First();

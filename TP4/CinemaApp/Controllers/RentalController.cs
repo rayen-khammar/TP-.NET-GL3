@@ -53,7 +53,8 @@ namespace CinemaApp.Controllers
 
         public async Task<IActionResult> Details(int id)
         {
-            var rental = await _rentals.GetRentalDetailsAsync(id);
+            var userId = _userManager.GetUserId(User)!;
+            var rental = await _rentals.GetRentalDetailsAsync(id, userId);
             if (rental == null) return NotFound();
             return View(rental);
         }
