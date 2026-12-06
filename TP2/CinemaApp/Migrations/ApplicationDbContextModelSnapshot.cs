@@ -66,6 +66,9 @@ namespace CinemaApp.Migrations
                     b.Property<int>("GenreId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -81,72 +84,84 @@ namespace CinemaApp.Migrations
                         {
                             Id = 1,
                             GenreId = 1,
+                            IsAvailable = true,
                             Name = "Inception"
                         },
                         new
                         {
                             Id = 2,
                             GenreId = 1,
+                            IsAvailable = true,
                             Name = "The Matrix"
                         },
                         new
                         {
                             Id = 3,
                             GenreId = 2,
+                            IsAvailable = true,
                             Name = "Interstellar"
                         },
                         new
                         {
                             Id = 4,
                             GenreId = 1,
+                            IsAvailable = true,
                             Name = "Blade Runner 2049"
                         },
                         new
                         {
                             Id = 5,
                             GenreId = 2,
+                            IsAvailable = true,
                             Name = "Forrest Gump"
                         },
                         new
                         {
                             Id = 6,
                             GenreId = 2,
+                            IsAvailable = true,
                             Name = "The Godfather"
                         },
                         new
                         {
                             Id = 7,
                             GenreId = 3,
+                            IsAvailable = true,
                             Name = "Intouchables"
                         },
                         new
                         {
                             Id = 8,
                             GenreId = 3,
+                            IsAvailable = true,
                             Name = "Dumb and Dumber"
                         },
                         new
                         {
                             Id = 9,
                             GenreId = 1,
+                            IsAvailable = true,
                             Name = "Gladiator"
                         },
                         new
                         {
                             Id = 10,
                             GenreId = 2,
+                            IsAvailable = true,
                             Name = "Joker"
                         },
                         new
                         {
                             Id = 11,
                             GenreId = 3,
+                            IsAvailable = true,
                             Name = "The Mask"
                         },
                         new
                         {
                             Id = 12,
                             GenreId = 1,
+                            IsAvailable = true,
                             Name = "Mad Max"
                         });
                 });
