@@ -1,0 +1,19 @@
+TP2
+
+ordre des commandes : dotnet ef migrations add InitialCreate / SeedGenres / AddGenreToMovie / SeedMovies / AddIsAvailable puis dotnet ef database update
+j'ai ajoute 12 films dans le seed pour tester la pagination (5 par page)
+
+relation genre-movie : la FK GenreId est en cascade par defaut, si on supprime un genre ses films sont supprimes aussi
+
+avance 1 : avec deux DbContext il faut mettre --context sinon dotnet ef marche pas (More than one DbContext was found)
+RentalDbContext a sa propre base (RentalDb) et le schema rental. les migrations du rental sont dans Migrations/Rental
+pas de FK possible entre CinemaDb et RentalDb, MovieId dans Rental est juste un int
+pas de transaction entre les deux contextes : dans RentalController je fais un SaveChanges sur chaque contexte, si le 2eme plante le 1er reste sauvegarde
+
+avance 2 (mongodb) :
+- schema : pas de schema fixe, pas de migrations, la collection reviews se cree toute seule au premier insert. on peut avoir des champs differents d'un avis a l'autre
+- pas de DbContext ni de migrations ef, on utilise MongoDB.Driver (IMongoCollection) et pas de change tracking
+- transactions : mongodb en a seulement avec un replica set, sinon chaque ecriture sur un document est atomique mais pas plus. sql server a de vraies transactions
+- pas de jointure ni de FK avec sql server, MovieId est juste un int et personne verifie que le film existe
+- outils : pas de dotnet ef ni de Update-Database, on gere les changements a la main (ou avec mongosh)
+- pas teste avec un vrai serveur mongo, juste verifie que la page details marche quand mongo est eteint (message avis indisponibles)
