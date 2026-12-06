@@ -14,7 +14,8 @@ builder.Services.AddDbContext<CatalogDbContext>(options =>
 
 builder.Services.AddScoped<CinemaApp.Services.IMovieService, CinemaApp.Services.MovieService>();
 builder.Services.AddScoped<CinemaApp.Services.IGenreService, CinemaApp.Services.GenreService>();
-builder.Services.AddScoped<CinemaApp.Services.RentalService>();
+builder.Services.AddScoped<CinemaApp.Services.IRentalService, CinemaApp.Services.RentalService>();
+builder.Services.AddScoped<CinemaApp.Services.ICustomerService, CinemaApp.Services.CustomerService>();
 
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlServer(

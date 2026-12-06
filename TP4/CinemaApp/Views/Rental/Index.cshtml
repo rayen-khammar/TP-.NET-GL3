@@ -12,7 +12,6 @@
             <th>Movie</th>
             <th>Customer</th>
             <th>Rented at</th>
-            <th></th>
         </tr>
     </thead>
     <tbody>
@@ -21,11 +20,6 @@
             <td>@item.MovieName</td>
             <td>@item.CustomerName</td>
             <td>@item.RentedAt.ToString("dd/MM/yyyy HH:mm")</td>
-            <td>
-                <form asp-action="Return" asp-route-id="@item.Id" method="post">
-                    <input type="submit" value="Return" class="btn btn-sm btn-outline-secondary" />
-                </form>
-            </td>
         </tr>
 }
     </tbody>

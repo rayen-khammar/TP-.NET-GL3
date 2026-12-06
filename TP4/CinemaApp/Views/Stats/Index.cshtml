@@ -1,0 +1,49 @@
+@model CinemaApp.ViewModels.StatsViewModel
+
+@{
+    ViewData["Title"] = "Stats";
+}
+
+<h1>Stats</h1>
+
+<h4>Films (projection)</h4>
+<ul>
+    @foreach (var m in Model.MovieList)
+    {
+        <li>@m.Name - @m.GenreName - @(m.IsAvailable ? "dispo" : "loué")</li>
+    }
+</ul>
+
+<h4>Nombre de films par genre</h4>
+<ul>
+    @foreach (var g in Model.CountByGenre)
+    {
+        <li>@g.GenreName : @g.Count</li>
+    }
+</ul>
+
+<h4>Films les plus loués</h4>
+<ul>
+    @foreach (var m in Model.MostRented)
+    {
+        <li>@m.Title : @m.Count</li>
+    }
+</ul>
+
+<h4>Films jamais loués</h4>
+<ul>
+    @foreach (var m in Model.NeverRented)
+    {
+        <li>@m.Name</li>
+    }
+</ul>
+
+<h4>Moyenne de locations par client</h4>
+<p>@Model.AverageRentals.ToString("0.00")</p>
+
+<h4>SQL requête n°4 (genre @Model.GenreName, disponibles, tri, page 1)</h4>
+<pre>@Model.SqlPaged</pre>
+
+<h4>SQL avec ToList() trop tôt</h4>
+<pre>@Model.SqlTooEarly</pre>
+<p>@Model.TooEarlyLoaded lignes chargées en mémoire pour en garder @Model.TooEarlyKept</p>

@@ -48,6 +48,20 @@ namespace CinemaApp.ViewModels
         public DateTime RentedAt { get; set; }
     }
 
+    public class StatsViewModel
+    {
+        public List<MovieListItemVm> MovieList { get; set; } = new List<MovieListItemVm>();
+        public List<GenreCountVm> CountByGenre { get; set; } = new List<GenreCountVm>();
+        public List<MostRentedVm> MostRented { get; set; } = new List<MostRentedVm>();
+        public List<MovieListItemVm> NeverRented { get; set; } = new List<MovieListItemVm>();
+        public double AverageRentals { get; set; }
+        public string GenreName { get; set; } = "";
+        public string SqlPaged { get; set; } = "";
+        public string SqlTooEarly { get; set; } = "";
+        public int TooEarlyLoaded { get; set; }
+        public int TooEarlyKept { get; set; }
+    }
+
     public class CustomerListItem
     {
         public string Name { get; set; } = "";
