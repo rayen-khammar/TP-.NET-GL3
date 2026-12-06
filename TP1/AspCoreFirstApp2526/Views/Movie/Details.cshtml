@@ -1,0 +1,24 @@
+@model AspCoreFirstApp2526.Models.Movie
+
+<style>
+    .details { width: 50%; margin: 30px auto; }
+    .details .box { display: flex; gap: 20px; align-items: flex-start; }
+    .poster { width: 120px; height: 160px; border: 1px solid #ddd; background: #fff; }
+    .info { border: 1px solid #ddd; padding: 10px 15px; flex: 1; }
+    .info p { margin: 0 0 4px 0; font-size: 14px; }
+</style>
+
+<div class="details">
+    <h5>Détails du Film</h5>
+    <div class="box">
+        <div>
+            <small>@Model.Name</small>
+            <div class="poster"></div>
+        </div>
+        <div class="info">
+            <p><b>ID:</b> @Model.Id</p>
+            <p><b>Nom:</b> @Model.Name</p>
+        </div>
+    </div>
+    <p class="mt-3"><a asp-action="Index">Retour</a></p>
+</div>
