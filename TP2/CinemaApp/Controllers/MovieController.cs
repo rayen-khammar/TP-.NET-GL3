@@ -101,16 +101,12 @@ namespace CinemaApp.Controllers
 
             if (ModelState.IsValid)
             {
-                try
-                {
-                    _db.Update(movie);
-                    await _db.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!await _db.Movies.AnyAsync(m => m.Id == id)) return NotFound();
-                    throw;
-                }
+                var existing = await _db.Movies.FindAsync(id);
+                if (existing == null) return NotFound();
+
+                existing.Name = movie.Name;
+                existing.GenreId = movie.GenreId;
+                await _db.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
             ViewData["GenreId"] = new SelectList(_db.Genres, "Id", "Name", movie.GenreId);
